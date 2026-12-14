@@ -1,0 +1,383 @@
+﻿
+from database import db
+from datetime import datetime
+
+
+# ==========================================================
+# LABORATORY MODEL
+# ==========================================================
+
+class Laboratory(db.Model):
+    __tablename__ = "laboratories"
+
+    id = db.Column(db.Integer, primary_key=True)
+
+    name = db.Column(
+        db.String(150),
+        unique=True,
+        nullable=False
+    )
+
+    description = db.Column(db.Text)
+
+    equipment = db.relationship(
+        "Equipment",
+        backref="laboratory",
+        lazy=True
+    )
+
+    components = db.relationship(
+        "Component",
+        backref="laboratory",
+        lazy=True
+    )
+
+
+# ==========================================================
+# SUPPLIER MODEL
+# ==========================================================
+
+class Supplier(db.Model):
+    __tablename__ = "suppliers"
+
+    id = db.Column(db.Integer, primary_key=True)
+
+    name = db.Column(
+        db.String(150),
+        nullable=False
+    )
+
+    phone = db.Column(db.String(30))
+    email = db.Column(db.String(120))
+    address = db.Column(db.Text)
+
+    equipment = db.relationship(
+        "Equipment",
+        backref="supplier",
+        lazy=True
+    )
+
+
+# ==========================================================
+# USER MODEL
+# ==========================================================
+
+class User(db.Model):
+    __tablename__ = "users"
+
+    id = db.Column(db.Integer, primary_key=True)
+
+    username = db.Column(
+        db.String(80),
+        unique=True,
+        nullable=False
+    )
+
+    email = db.Column(
+        db.String(150),
+        unique=True,
+        nullable=True
+    )
+
+    password_hash = db.Column(
+        db.String(255),
+        nullable=False
+    )
+
+    role = db.Column(
+        db.String(30),
+        nullable=False,
+        default="Standard User"
+    )
+
+    created_at = db.Column(
+        db.DateTime,
+        default=datetime.utcnow
+    )
+
+    borrowings = db.relationship(
+        "Borrowing",
+        backref="user",
+        lazy=True
+    )
+
+
+# ==========================================================
+# EQUIPMENT MODEL
+# ==========================================================
+
+class Equipment(db.Model):
+    __tablename__ = "equipment"
+
+    id = db.Column(db.Integer, primary_key=True)
+
+    equipment_code = db.Column(
+        db.String(50),
+        unique=True,
+        nullable=False
+    )
+
+    name = db.Column(
+        db.String(150),
+        nullable=False
+    )
+
+    category = db.Column(db.String(100))
+    brand = db.Column(db.String(100))
+    model = db.Column(db.String(100))
+    serial_number = db.Column(db.String(100))
+
+    quantity = db.Column(
+        db.Integer,
+        default=1,
+        nullable=False
+    )
+
+    available_quantity = db.Column(
+        db.Integer,
+        default=1,
+        nullable=False
+    )
+
+    # Number of damaged units
+    damaged_quantity = db.Column(
+        db.Integer,
+        default=0,
+        nullable=False
+    )
+
+    condition = db.Column(
+        db.String(50),
+        default="Good"
+    )
+
+    status = db.Column(
+        db.String(50),
+        default="Available"
+    )
+
+    qr_code = db.Column(db.String(255))
+
+    laboratory_id = db.Column(
+        db.Integer,
+        db.ForeignKey("laboratories.id")
+    )
+
+    supplier_id = db.Column(
+        db.Integer,
+        db.ForeignKey("suppliers.id")
+    )
+
+    borrowings = db.relationship(
+        "Borrowing",
+        backref="equipment",
+        lazy=True
+    )
+
+    maintenance_records = db.relationship(
+        "Maintenance",
+        backref="equipment",
+        lazy=True
+    )
+
+
+# ==========================================================
+# COMPONENT MODEL
+# ==========================================================
+
+class Component(db.Model):
+    __tablename__ = "components"
+
+    id = db.Column(db.Integer, primary_key=True)
+
+    component_code = db.Column(
+        db.String(50),
+        unique=True,
+        nullable=False
+    )
+
+    name = db.Column(
+        db.String(150),
+        nullable=False
+    )
+
+    category = db.Column(db.String(100))
+    value = db.Column(db.String(100))
+
+    quantity = db.Column(
+        db.Integer,
+        default=0,
+        nullable=False
+    )
+
+    minimum_stock = db.Column(
+        db.Integer,
+        default=5,
+        nullable=False
+    )
+
+    laboratory_id = db.Column(
+        db.Integer,
+        db.ForeignKey("laboratories.id")
+    )
+
+
+# ==========================================================
+# STOCK TRANSACTION MODEL
+# ==========================================================
+
+class StockTransaction(db.Model):
+    __tablename__ = "stock_transactions"
+
+    id = db.Column(db.Integer, primary_key=True)
+
+    item_type = db.Column(
+        db.String(30),
+        nullable=False
+    )
+
+    item_id = db.Column(
+        db.Integer,
+        nullable=False
+    )
+
+    transaction_type = db.Column(
+        db.String(30),
+        nullable=False
+    )
+
+    quantity = db.Column(
+        db.Integer,
+        nullable=False
+    )
+
+    notes = db.Column(db.Text)
+
+    created_at = db.Column(
+        db.DateTime,
+        default=datetime.utcnow
+    )
+
+
+# ==========================================================
+# BORROWING MODEL
+# ==========================================================
+
+class Borrowing(db.Model):
+    __tablename__ = "borrowings"
+
+    id = db.Column(db.Integer, primary_key=True)
+
+    equipment_id = db.Column(
+        db.Integer,
+        db.ForeignKey("equipment.id"),
+        nullable=False
+    )
+
+    user_id = db.Column(
+        db.Integer,
+        db.ForeignKey("users.id"),
+        nullable=True
+    )
+
+    borrower_name = db.Column(
+        db.String(150),
+        nullable=False
+    )
+
+    quantity = db.Column(
+        db.Integer,
+        default=1
+    )
+
+    issue_date = db.Column(
+        db.DateTime,
+        default=datetime.utcnow
+    )
+
+    expected_return = db.Column(db.DateTime)
+    actual_return = db.Column(db.DateTime)
+
+    status = db.Column(
+        db.String(30),
+        default="Borrowed"
+    )
+
+
+# ==========================================================
+# MAINTENANCE MODEL
+# ==========================================================
+
+class Maintenance(db.Model):
+    __tablename__ = "maintenance"
+
+    id = db.Column(db.Integer, primary_key=True)
+
+    equipment_id = db.Column(
+        db.Integer,
+        db.ForeignKey("equipment.id"),
+        nullable=False
+    )
+
+    maintenance_type = db.Column(db.String(100))
+    description = db.Column(db.Text)
+
+    maintenance_date = db.Column(
+        db.DateTime,
+        default=datetime.utcnow
+    )
+
+    cost = db.Column(
+        db.Float,
+        default=0
+    )
+
+    status = db.Column(
+        db.String(50),
+        default="Pending"
+    )
+
+
+# ==========================================================
+# QR CODE SCANNING HISTORY / AUDIT LOG
+# ==========================================================
+
+class QRScanLog(db.Model):
+    __tablename__ = "qr_scan_logs"
+
+    id = db.Column(db.Integer, primary_key=True)
+
+    equipment_id = db.Column(
+        db.Integer,
+        db.ForeignKey("equipment.id"),
+        nullable=True
+    )
+
+    equipment_code = db.Column(db.String(50))
+    equipment_name = db.Column(db.String(150))
+
+    scanned_at = db.Column(
+        db.DateTime,
+        default=datetime.utcnow,
+        nullable=False
+    )
+
+    verification_result = db.Column(
+        db.String(30),
+        nullable=False
+    )
+
+    scan_method = db.Column(
+        db.String(30),
+        nullable=False
+    )
+
+    message = db.Column(db.Text)
+
+    equipment = db.relationship(
+        "Equipment",
+        backref=db.backref(
+            "qr_scan_logs",
+            lazy=True
+        )
+    )
